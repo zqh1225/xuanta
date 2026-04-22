@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>选它 · 你的私人内容品味雷达</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700&family=Noto+Sans+SC:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #1a1410;
+    --paper: #f5f0e8;
+    --warm: #f0e6d0;
+    --accent: #c84b2f;
+    --accent2: #e8956d;
+    --muted: #8a7968;
+    --card: #faf6ee;
+    --border: #d4c9b0;
+    --green: #4a7c59;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:'Noto Sans SC',sans-serif; background:var(--paper); color:var(--ink); min-height:100vh; overflow-x:hidden; }
+
+  nav { display:flex; justify-content:space-between; align-items:center; padding:18px 40px; border-bottom:1px solid var(--border); background:var(--paper); position:sticky; top:0; z-index:100; }
+  .logo { font-family:'Noto Serif SC',serif; font-size:22px; font-weight:700; letter-spacing:4px; }
+  .logo span { color:var(--accent); }
+  nav ul { display:flex; gap:28px; list-style:none; }
+  nav ul li a { font-size:13px; color:var(--muted); text-decoration:none; letter-spacing:1px; }
+
+  .tabs { display:flex; padding:0 40px; border-bottom:1px solid var(--border); background:var(--paper); overflow-x:auto; }
+  .tab { padding:13px 18px; font-size:12px; letter-spacing:1px; color:var(--muted); cursor:pointer; border-bottom:2px solid transparent; transition:all .2s; background:none; border-top:none; border-left:none; border-right:none; font-family:'Noto Sans SC',sans-serif; white-space:nowrap; }
+  .tab.active { color:var(--accent); border-bottom:2px solid var(--accent); font-weight:500; }
+
+  .page { display:none; padding:36px 40px; max-width:880px; margin:0 auto; }
+  .page.active { display:block; animation:fadeIn .3s ease; }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+
+  .page-title { font-family:'Noto Serif SC',serif; font-size:26px; font-weight:700; margin-bottom:6px; }
+  .page-sub { font-size:13px; color:var(--muted); line-height:1.7; margin-bottom:28px; }
+  .section-label { font-size:10px; letter-spacing:3px; color:var(--muted); text-transform:uppercase; margin-bottom:10px; }
+
+  .chips { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:20px; }
+  .chip { padding:8px 16px; border:1px solid var(--border); border-radius:20px; font-size:13px; cursor:pointer; background:var(--card); color:var(--ink); transition:all .2s; font-family:'Noto Sans SC',sans-serif; user-select:none; }
+  .chip:hover { border-color:var(--accent2); }
+  .chip.selected { background:var(--accent); color:#fff; border-color:var(--accent); }
+
+  .btn-primary { display:inline-block; padding:13px 32px; background:var(--ink); color:var(--paper); border:none; font-size:13px; letter-spacing:2px; cursor:pointer; font-family:'Noto Sans SC',sans-serif; transition:all .2s; }
+  .btn-primary:hover { background:var(--accent); }
+  .btn-accent { display:block; width:100%; padding:15px; background:var(--accent); color:#fff; border:none; font-size:13px; letter-spacing:3px; cursor:pointer; font-family:'Noto Sans SC',sans-serif; transition:all .2s; }
+  .btn-accent:hover { background:var(--ink); }
+
+  .result-card { display:none; margin-top:32px; background:var(--card); border:1px solid var(--border); padding:26px; position:relative; }
+  .result-card::before { content:''; position:absolute; left:0;top:0;bottom:0; width:4px; background:var(--accent); }
+  .result-card.show { display:block; animation:fadeIn .4s ease; }
+  .result-badge { display:inline-block; font-size:10px; letter-spacing:2px; background:var(--accent); color:#fff; padding:3px 10px; margin-bottom:12px; }
+  .result-body { font-size:14px; line-height:2; color:var(--ink); white-space:pre-wrap; }
+
+  .stream-cursor { display:inline-block; width:2px; height:16px; background:var(--accent); animation:blink .7s infinite; vertical-align:middle; margin-left:2px; }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+
+  .loading { display:none; padding:20px; text-align:center; color:var(--muted); font-size:12px; letter-spacing:2px; }
+  .loading.show { display:flex; align-items:center; justify-content:center; gap:10px; }
+  .spinner { width:16px; height:16px; border:2px solid var(--border); border-top-color:var(--accent); border-radius:50%; animation:spin .8s linear infinite; flex-shrink:0; }
+  @keyframes spin { to{transform:rotate(360deg)} }
+
+  .error-msg { color:var(--accent); font-size:12px; padding:8px 0; min-height:20px; }
+
+  .dna-intro { background:var(--ink); color:var(--paper); padding:22px 26px; margin-bottom:24px; font-size:13px; line-height:1.8; }
+  .dna-intro strong { color:var(--accent2); }
+
+  .input-row { display:flex; gap:10px; margin-bottom:12px; }
+  .text-input { flex:1; padding:11px 14px; border:1px solid var(--border); background:var(--card); font-size:14px; font-family:'Noto Sans SC',sans-serif; color:var(--ink); outline:none; transition:border-color .2s; }
+  .text-input:focus { border-color:var(--accent); }
+  .add-btn { padding:11px 18px; background:var(--ink); color:var(--paper); border:none; font-size:18px; cursor:pointer; }
+  .add-btn:hover { background:var(--accent); }
+
+  .book-list { margin-bottom:20px; }
+  .book-item { display:flex; justify-content:space-between; align-items:center; padding:10px 14px; background:var(--card); border:1px solid var(--border); margin-bottom:6px; font-size:13px; }
+  .book-item .remove { cursor:pointer; color:var(--muted); font-size:16px; }
+  .book-item .remove:hover { color:var(--accent); }
+
+  .search-row { display:flex; gap:10px; margin-bottom:20px; }
+  .mine-result-box { background:var(--card); border:1px solid var(--border); overflow:hidden; }
+  .mine-header { background:var(--ink); color:var(--paper); padding:14px 20px; }
+  .mine-header-title { font-family:'Noto Serif SC',serif; font-size:16px; }
+  .mine-header-sub { font-size:11px; color:rgba(255,255,255,.5); margin-top:2px; }
+  .mine-body { padding:20px; font-size:13px; line-height:2; white-space:pre-wrap; }
+
+  .tracking-list { display:flex; flex-direction:column; gap:10px; }
+  .tracking-item { background:var(--card); border:1px solid var(--border); padding:16px 18px; display:flex; align-items:center; gap:14px; }
+  .t-dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+  .d-new { background:var(--green); box-shadow:0 0 6px var(--green); }
+  .d-wait { background:var(--border); }
+  .d-risk { background:var(--accent); }
+  .t-info { flex:1; }
+  .t-title { font-size:13px; font-weight:500; margin-bottom:3px; }
+  .t-meta { font-size:11px; color:var(--muted); }
+  .t-badge { font-size:10px; padding:3px 9px; border-radius:2px; flex-shrink:0; }
+  .b-new { background:var(--green); color:#fff; }
+  .b-wait { background:var(--warm); color:var(--muted); }
+  .b-risk { background:#fff3e0; color:var(--accent); }
+  .b-done { background:var(--ink); color:var(--paper); }
+
+  .report-card { background:var(--ink); color:var(--paper); padding:32px; margin-bottom:18px; position:relative; overflow:hidden; }
+  .report-card::after { content:'选它'; position:absolute; right:-20px; bottom:-20px; font-family:'Noto Serif SC',serif; font-size:110px; color:rgba(255,255,255,.04); font-weight:700; pointer-events:none; }
+  .report-month { font-size:10px; letter-spacing:4px; color:var(--accent2); margin-bottom:18px; }
+  .report-persona { font-family:'Noto Serif SC',serif; font-size:30px; font-weight:700; margin-bottom:7px; }
+  .report-desc { font-size:13px; line-height:1.8; color:rgba(255,255,255,.65); margin-bottom:24px; }
+  .report-stats { display:flex; gap:28px; flex-wrap:wrap; }
+  .rstat { text-align:center; }
+  .rstat-num { font-family:'Noto Serif SC',serif; font-size:26px; font-weight:700; color:var(--accent2); }
+  .rstat-label { font-size:10px; color:rgba(255,255,255,.45); margin-top:3px; }
+  .top-tags { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0 20px; }
+  .top-tag { padding:5px 14px; border:1px solid var(--border); font-size:12px; }
+  .top-tag.r1 { background:var(--accent); color:#fff; border-color:var(--accent); }
+  .top-tag.r2 { background:var(--ink); color:var(--paper); border-color:var(--ink); }
+  .btn-outline { display:inline-block; padding:12px 28px; background:transparent; color:var(--muted); border:1px solid var(--border); font-size:13px; letter-spacing:2px; cursor:pointer; font-family:'Noto Sans SC',sans-serif; transition:all .2s; }
+  .btn-outline:hover { background:var(--ink); color:var(--paper); border-color:var(--ink); }
+
+  @media(max-width:600px){
+    nav{padding:14px 18px;} nav ul{gap:16px;}
+    .tabs{padding:0 16px;}
+    .page{padding:22px 18px;}
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">选<span>它</span></div>
+  <ul>
+    <li><a href="#">发现</a></li>
+    <li><a href="#">我的</a></li>
+  </ul>
+</nav>
+
+<div class="tabs">
+  <button class="tab active" onclick="showTab('tonight',this)">今晚看什么</button>
+  <button class="tab" onclick="showTab('dna',this)">口味基因</button>
+  <button class="tab" onclick="showTab('minemap',this)">雷点地图</button>
+  <button class="tab" onclick="showTab('abandon',this)">弃文分析</button>
+  <button class="tab" onclick="showTab('tracking',this)">追更中</button>
+  <button class="tab" onclick="showTab('report',this)">口味报告</button>
+</div>
+
+<!-- 今晚看什么 -->
+<div class="page active" id="page-tonight">
+  <div class="page-title">今晚，你想看什么？</div>
+  <div class="page-sub">告诉我你现在的状态，AI 根据你的口味给你推一本——不是列表，就一本。</div>
+
+  <div class="section-label">现在的心情</div>
+  <div class="chips" id="chips-mood">
+    <div class="chip" onclick="sel(this,'mood')">😭 想哭一场</div>
+    <div class="chip" onclick="sel(this,'mood')">🍬 想要很甜</div>
+    <div class="chip" onclick="sel(this,'mood')">🔥 要有张力</div>
+    <div class="chip" onclick="sel(this,'mood')">😂 轻松好笑</div>
+    <div class="chip" onclick="sel(this,'mood')">💊 上头爽文</div>
+    <div class="chip" onclick="sel(this,'mood')">🌙 慢热细品</div>
+  </div>
+
+  <div class="section-label">今天累吗</div>
+  <div class="chips" id="chips-tired">
+    <div class="chip" onclick="sel(this,'tired')">💀 累成狗了</div>
+    <div class="chip" onclick="sel(this,'tired')">😐 还好一般</div>
+    <div class="chip" onclick="sel(this,'tired')">⚡ 精力充沛</div>
+  </div>
+
+  <div class="section-label">有多少时间</div>
+  <div class="chips" id="chips-time">
+    <div class="chip" onclick="sel(this,'time')">1小时以内</div>
+    <div class="chip" onclick="sel(this,'time')">2-3小时</div>
+    <div class="chip" onclick="sel(this,'time')">通宵也行</div>
+  </div>
+
+  <div class="section-label">今晚不想碰</div>
+  <div class="chips" id="chips-avoid">
+    <div class="chip" onclick="this.classList.toggle('selected')">BE结局</div>
+    <div class="chip" onclick="this.classList.toggle('selected')">虐心情节</div>
+    <div class="chip" onclick="this.classList.toggle('selected')">太慢热</div>
+    <div class="chip" onclick="this.classList.toggle('selected')">烂尾风险</div>
+    <div class="chip" onclick="this.classList.toggle('selected')">强制情节</div>
+  </div>
+
+  <button class="btn-primary" onclick="findBook()">帮我找这本 →</button>
+  <div class="error-msg" id="err-tonight"></div>
+  <div class="loading" id="ld-tonight"><div class="spinner"></div>AI 正在根据你的状态匹配…</div>
+
+  <div class="result-card" id="rc-tonight">
+    <div class="result-badge">今晚就是它</div>
+    <div class="result-body" id="rb-tonight"></div>
+  </div>
+</div>
+
+<!-- 口味基因 -->
+<div class="page" id="page-dna">
+  <div class="page-title">你的口味基因</div>
+  <div class="page-sub">输入你看过最喜欢的几本文，AI 帮你找出你自己都说不清的隐性偏好。</div>
+  <div class="dna-intro">你知道你喜欢<strong>吃醋梗</strong>，但你不知道你其实更喜欢的是<strong>「克制型强攻在崩溃边缘的那一刻」</strong>。<br>输入你爱过的文，让我帮你说清楚。</div>
+  <div class="section-label">你最爱的文（至少2本）</div>
+  <div class="input-row">
+    <input class="text-input" id="book-input" placeholder="输入书名，回车添加" onkeydown="if(event.key==='Enter')addBook()">
+    <button class="add-btn" onclick="addBook()">+</button>
+  </div>
+  <div class="book-list" id="book-list"></div>
+  <button class="btn-accent" onclick="analyzeDNA()">解析我的口味基因 →</button>
+  <div class="error-msg" id="err-dna"></div>
+  <div class="loading" id="ld-dna"><div class="spinner"></div>正在解析你的隐性偏好…</div>
+  <div class="result-card" id="rc-dna" style="margin-top:24px">
+    <div class="result-badge">你的口味基因</div>
+    <div class="result-body" id="rb-dna"></div>
+  </div>
+</div>
+
+<!-- 雷点地图 -->
+<div class="page" id="page-minemap">
+  <div class="page-title">雷点地图</div>
+  <div class="page-sub">精确到第几章、严重程度、哪类读者会介意——点进去之前就知道。</div>
+  <div class="search-row">
+    <input class="text-input" id="mine-input" placeholder="输入书名，如：默读、天官赐福…" style="flex:1" onkeydown="if(event.key==='Enter')showMineMap()">
+    <button class="btn-primary" onclick="showMineMap()">查雷点 →</button>
+  </div>
+  <div class="error-msg" id="err-mine"></div>
+  <div class="loading" id="ld-mine"><div class="spinner"></div>正在分析读者评论…</div>
+  <div class="mine-result-box" id="mine-box" style="display:none">
+    <div class="mine-header">
+      <div class="mine-header-title" id="mine-title">—</div>
+      <div class="mine-header-sub">基于真实读者评论综合分析</div>
+    </div>
+    <div class="mine-body" id="mine-body"></div>
+  </div>
+</div>
+
+<!-- 弃文分析 -->
+<div class="page" id="page-abandon">
+  <div class="page-title">弃文分析</div>
+  <div class="page-sub">描述你弃掉的文和原因，AI 帮你找出你的个人雷点规律。</div>
+  <div class="section-label">告诉我你弃掉过哪些文，为什么弃</div>
+  <textarea class="text-input" id="abandon-input" style="width:100%;min-height:120px;resize:vertical;margin-bottom:12px" placeholder="比如：看了XX弃了，因为男主太被动；还有XX，虐得没有意义；XX节奏太慢第10章就放弃了…"></textarea>
+  <button class="btn-accent" onclick="analyzeAbandon()">分析我的弃文规律 →</button>
+  <div class="error-msg" id="err-abandon"></div>
+  <div class="loading" id="ld-abandon"><div class="spinner"></div>正在找你的规律…</div>
+  <div class="result-card" id="rc-abandon" style="margin-top:24px">
+    <div class="result-badge">你的弃文规律</div>
+    <div class="result-body" id="rb-abandon"></div>
+  </div>
+</div>
+
+<!-- 追更中 -->
+<div class="page" id="page-tracking">
+  <div class="page-title">追更中</div>
+  <div class="page-sub">统一管理在追的文，更新了第一时间知道，断更了提前预警。</div>
+  <div class="tracking-list">
+    <div class="tracking-item">
+      <div class="t-dot d-new"></div>
+      <div class="t-info"><div class="t-title">我的机甲有点甜</div><div class="t-meta">昨天更新 · 已更至第 82 章 · 每周三六</div></div>
+      <div class="t-badge b-new">新章节</div>
+    </div>
+    <div class="tracking-item">
+      <div class="t-dot d-wait"></div>
+      <div class="t-info"><div class="t-title">长夜将尽</div><div class="t-meta">3天前更新 · 已更至第 45 章 · 每周二四</div></div>
+      <div class="t-badge b-wait">等待中</div>
+    </div>
+    <div class="tracking-item">
+      <div class="t-dot d-risk"></div>
+      <div class="t-info"><div class="t-title">星河入梦</div><div class="t-meta">已 23 天未更新 · 历史均3天/更</div></div>
+      <div class="t-badge b-risk">⚠ 断更预警</div>
+    </div>
+    <div class="tracking-item">
+      <div class="t-dot d-wait"></div>
+      <div class="t-info"><div class="t-title">错位时空</div><div class="t-meta">已完结 · 共 120 章</div></div>
+      <div class="t-badge b-done">已完结</div>
+    </div>
+  </div>
+</div>
+
+<!-- 口味报告 -->
+<div class="page" id="page-report">
+  <div class="page-title">口味报告</div>
+  <div class="page-sub">每月生成，看清你的阅读偏好，发给朋友让她帮你推文。</div>
+  <div class="report-card">
+    <div class="report-month">2025年 4月 · 月度报告</div>
+    <div class="report-persona">重度醋缸依赖者</div>
+    <div class="report-desc">你这个月的阅读轨迹非常清晰——你不只喜欢甜，你喜欢的是「那种快要压不住的感觉」。强攻患得患失的瞬间让你上头，平铺直叙的甜对你没有足够张力。</div>
+    <div class="report-stats">
+      <div class="rstat"><div class="rstat-num">11</div><div class="rstat-label">本月阅读</div></div>
+      <div class="rstat"><div class="rstat-num">3</div><div class="rstat-label">中途弃文</div></div>
+      <div class="rstat"><div class="rstat-num">2</div><div class="rstat-label">封神之作</div></div>
+      <div class="rstat"><div class="rstat-num">94%</div><div class="rstat-label">HE偏好</div></div>
+    </div>
+  </div>
+  <div class="section-label">本月最爱梗排行</div>
+  <div class="top-tags">
+    <span class="top-tag r1">🥇 吃醋患得患失</span>
+    <span class="top-tag r2">🥈 先婚后爱</span>
+    <span class="top-tag">强占有欲</span>
+    <span class="top-tag">克制崩人设</span>
+    <span class="top-tag">双向暗恋</span>
+    <span class="top-tag">末世BL</span>
+  </div>
+  <button class="btn-outline">分享我的口味卡片 →</button>
+</div>
+
+<script>
+  function showTab(name, el) {
+    document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+    document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+    el.classList.add('active');
+    document.getElementById('page-'+name).classList.add('active');
+  }
+
+  function sel(el, group) {
+    document.querySelectorAll('.chip').forEach(c=>{ if(c.dataset.g===group) c.classList.remove('selected'); });
+    el.dataset.g = group;
+    el.classList.toggle('selected');
+  }
+
+  function getSelected(id) {
+    return [...document.querySelectorAll(`#${id} .chip.selected`)].map(c=>c.textContent.trim());
+  }
+
+  async function callAPI(systemPrompt, userPrompt, bodyEl, loadingId, errorId, cardEl) {
+    document.getElementById(errorId).textContent = '';
+    document.getElementById(loadingId).classList.add('show');
+    if (cardEl) cardEl.classList.remove('show');
+    bodyEl.textContent = '';
+    const cursor = document.createElement('span');
+    cursor.className = 'stream-cursor';
+    bodyEl.appendChild(cursor);
+
+    try {
+      const resp = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: 'deepseek-chat',
+          stream: true,
+          max_tokens: 1000,
+          messages: [
+            { role: 'system', content: systemPrompt },
+            { role: 'user', content: userPrompt }
+          ]
+        })
+      });
+
+      if (!resp.ok) throw new Error('请求失败，请稍后再试');
+      document.getElementById(loadingId).classList.remove('show');
+
+      const reader = resp.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split('\n');
+        buffer = lines.pop();
+        for (const line of lines) {
+          if (!line.startsWith('data:')) continue;
+          const data = line.slice(5).trim();
+          if (data === '[DONE]') break;
+          try {
+            const json = JSON.parse(data);
+            const token = json.choices?.[0]?.delta?.content || '';
+            if (token) bodyEl.insertBefore(document.createTextNode(token), cursor);
+          } catch {}
+        }
+      }
+      cursor.remove();
+      if (cardEl) { cardEl.classList.add('show'); cardEl.scrollIntoView({ behavior:'smooth', block:'nearest' }); }
+    } catch(e) {
+      document.getElementById(loadingId).classList.remove('show');
+      cursor.remove();
+      document.getElementById(errorId).textContent = '出错了：' + e.message;
+    }
+  }
+
+  // 今晚看什么
+  function findBook() {
+    const mood = getSelected('chips-mood').join('、') || '随意';
+    const tired = getSelected('chips-tired').join('') || '未知';
+    const time = getSelected('chips-time').join('') || '随意';
+    const avoid = getSelected('chips-avoid').join('、') || '无';
+    callAPI(
+      `你是一个深度BL小说读者和推荐专家，熟悉晋江文学城、番茄小说等平台的BL作品。只推一本，不给列表。说清楚为什么这本适合她今晚的状态，语气像朋友推荐。必须提到书名、作者、完结状态、大概字数、HE/BE。如果有雷点也要诚实说。`,
+      `我现在的状态：\n心情：${mood}\n今天累吗：${tired}\n有多少时间：${time}\n今晚不想碰：${avoid}\n\n请根据我的状态推荐一本BL小说，只推一本。`,
+      document.getElementById('rb-tonight'), 'ld-tonight', 'err-tonight', document.getElementById('rc-tonight')
+    );
+  }
+
+  // 口味基因
+  const books = ['天涯客', '默读', '杀破狼'];
+  renderBooks();
+  function addBook() {
+    const inp = document.getElementById('book-input');
+    const v = inp.value.trim(); if (!v) return;
+    books.push(v); inp.value = ''; renderBooks();
+  }
+  function renderBooks() {
+    document.getElementById('book-list').innerHTML = books.map((b,i)=>`
+      <div class="book-item"><span>${b}</span><span class="remove" onclick="books.splice(${i},1);renderBooks()">×</span></div>`).join('');
+  }
+  function analyzeDNA() {
+    if (books.length < 2) { document.getElementById('err-dna').textContent = '至少输入2本哦'; return; }
+    callAPI(
+      `你是一个深度BL读者和心理分析师。通过一个人喜欢的书单，分析出她真正的隐性口味偏好——不只是表面的梗，而是更深层的情感需求。分析要有洞察感，说出她自己都没意识到的东西。语气像一个很懂她的朋友。`,
+      `我最喜欢的BL小说有：${books.join('、')}\n\n请帮我分析：\n1. 我的口味基因（列出5-6个维度，每个给出百分比）\n2. 我的读者人格（给我一个有趣的标签）\n3. 最重要：说一句让我觉得「哇它怎么知道」的深层洞察`,
+      document.getElementById('rb-dna'), 'ld-dna', 'err-dna', document.getElementById('rc-dna')
+    );
+  }
+
+  // 雷点地图
+  function showMineMap() {
+    const title = document.getElementById('mine-input').value.trim();
+    if (!title) return;
+    const box = document.getElementById('mine-box');
+    box.style.display = 'none';
+    document.getElementById('mine-title').textContent = '《' + title + '》雷点地图';
+    callAPI(
+      `你是一个读过大量BL小说的资深读者。为一本书生成"雷点地图"——精确到章节区间、雷点类型、严重程度（轻/中/重）、哪类读者会介意、是否可跳过。要诚实，不要只说好话。最后给出整体安全度评分（满分10分）。`,
+      `请为《${title}》生成雷点地图，按章节顺序列出所有可能的雷点。`,
+      document.getElementById('mine-body'), 'ld-mine', 'err-mine', null
+    ).then(()=>{ box.style.display = 'block'; box.scrollIntoView({ behavior:'smooth', block:'nearest' }); });
+  }
+
+  // 弃文分析
+  function analyzeAbandon() {
+    const input = document.getElementById('abandon-input').value.trim();
+    if (!input) { document.getElementById('err-abandon').textContent = '说说你弃掉过哪些文吧'; return; }
+    callAPI(
+      `你是一个擅长分析读者行为模式的BL小说专家。通过分析一个读者的弃文规律，找出她真正无法接受的叙事元素。分析要具体、有洞察感。`,
+      `以下是我弃掉过的文和原因：\n${input}\n\n请分析：\n1. 我的核心雷点（最让我弃文的3个原因）\n2. 我通常在什么阶段弃文，为什么\n3. 根据我的弃文规律，我真正需要的是什么类型的文\n4. 给我一个「防弃文checklist」——看文前应该检查哪些信号`,
+      document.getElementById('rb-abandon'), 'ld-abandon', 'err-abandon', document.getElementById('rc-abandon')
+    );
+  }
+</script>
+</body>
+</html>
